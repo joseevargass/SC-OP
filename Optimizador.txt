@@ -1,0 +1,57 @@
+# --- 1. ELIMINAR BLOATWARE (Apps basura de Windows) ---
+Write-Host "Eliminando aplicaciones basura..." -ForegroundColor Cyan
+$AppsList = @(
+    "Microsoft.ZuneVideo",        # Películas y TV
+    "Microsoft.ZuneMusic",        # Groove Music
+    "Microsoft.Getstarted",       # Recomendaciones
+    "Microsoft.WindowsFeedbackHub",
+    "Microsoft.YourPhone",        # Enlace a móvil
+    "Microsoft.MicrosoftSolitaireCollection",
+    "Microsoft.SkypeApp",
+    "Microsoft.BingNews",
+    "Microsoft.BingWeather",      # El tiempo (adiós alertas)
+    "Microsoft.Office.OneNote",
+    "Microsoft.People",
+    "Microsoft.XboxApp",          # Solo si no juegas con Xbox
+    "Microsoft.XboxGamingOverlay"
+)
+
+foreach ($App in $AppsList) {
+    Get-AppxPackage -Name $App -AllUsers | Remove-AppxPackage -ErrorAction SilentlyContinue
+}
+
+# --- 2. DESACTIVAR SERVICIOS DE RASTREO Y TELEMETRÍA ---
+Write-Host "Cortando telemetría y rastreo..." -ForegroundColor Cyan
+# Servicio de Experiencias del usuario y telemetría asociadas
+Stop-Service -Name "DiagTrack" -ErrorAction SilentlyContinue
+Set-Service -Name "DiagTrack" -StartupType Disabled
+
+# Desactivar el servicio de enrutamiento de mensajes push (WAP)
+Stop-Service -Name "dmwappushservice" -ErrorAction SilentlyContinue
+Set-Service -Name "dmwappushservice" -StartupType Disabled
+
+# --- 3. OPTIMIZACIÓN DE DISCO Y ENERGÍA ---
+Write-Host "Configurando energía y disco..." -ForegroundColor Cyan
+# Desactivar Hibernación (Libera espacio igual a tu RAM y reduce escrituras)
+powercfg -h off
+
+# Activar el plan de "Máximo Rendimiento" (Si no existe, se crea)
+powercfg -duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61
+powercfg -setactive e9a42b02-d5df-448d-aa00-03f14749eb61
+
+# --- 4. LIMPIEZA DE TAREAS PROGRAMADAS INÚTILES ---
+Write-Host "Limpiando tareas programadas..." -ForegroundColor Cyan
+# Desactivar recopilación de datos de experiencia de usuario
+Disable-ScheduledTask -TaskName "Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser" -ErrorAction SilentlyContinue
+Disable-ScheduledTask -TaskName "Microsoft\Windows\Customer Experience Improvement Program\Consolidator" -ErrorAction SilentlyContinue
+
+# --- 5. AJUSTES FINALES DE INTERFAZ (Rendimiento puro) ---
+Write-Host "Ajustando UI..." -ForegroundColor Cyan
+# Desactivar la búsqueda web en el menú de inicio (Para que no use internet al buscar un archivo)
+$SearchPath = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search"
+if (!(Test-Path $SearchPath)) { New-Item -Path $SearchPath -Force }
+Set-ItemProperty -Path $SearchPath -Name "ConnectedSearchUseWeb" -Value 0
+
+# --- REINICIAR ---
+Write-Host "Optimización agresiva completada." -ForegroundColor Green
+Write-Host "Se recomienda reiniciar el PC para liberar la memoria RAM de procesos muertos." -ForegroundColor Yellow
